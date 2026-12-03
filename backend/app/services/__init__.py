@@ -20,6 +20,11 @@ from app.services.quality import QualityService
 from app.services.knowledge import KnowledgeService
 from app.services.label_tool import LabelToolService
 from app.services.threshold import ThresholdService
+from app.services.withdrawal import WithdrawalReceiptService
+
+# 样本撤回回执是标注撤回流程的配套台账；主 key 为 label_withdrawal，
+# 同时登记几个语义别名，便于按「撤回回执 / withdrawal」等入口查询同一台账。
+WITHDRAWAL_SERVICE = WithdrawalReceiptService()
 
 SERVICES: dict[str, BaseModuleService] = {
     "inquiry": InquiryService(),
@@ -40,6 +45,10 @@ SERVICES: dict[str, BaseModuleService] = {
     "knowledge": KnowledgeService(),
     "label_tool": LabelToolService(),
     "threshold": ThresholdService(),
+    "label_withdrawal": WITHDRAWAL_SERVICE,
+    "withdrawal_receipt": WITHDRAWAL_SERVICE,
+    "withdrawal": WITHDRAWAL_SERVICE,
+    "sample_withdrawal": WITHDRAWAL_SERVICE,
 }
 
 

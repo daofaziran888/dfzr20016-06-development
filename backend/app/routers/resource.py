@@ -94,5 +94,34 @@ def create_entry(module: str, payload: EntryPayload) -> ActionResult:
 @router.post("/{module}/{entry_id}/actions", response_model=ActionResult)
 def run_action(module: str, entry_id: int, payload: ActionPayload) -> ActionResult:
     service = require_service(module)
-    entry, message = service.run_action(entry_id, payload.action.strip())
+    context = _action_context(payload)
+    entry, message = service.run_action(entry_id, payload.action.strip(), **context)
     return ActionResult(ok=entry is not None, message=message, entry=entry)
+
+
+def _action_context(payload: ActionPayload) -> dict[str, str]:
+    """从动作载荷中提取撤回幂等上下文，兼容中英文字段名与补发请求。"""
+    extra = payload.model_extra or {}
+
+    def pick(*names: str) -> str | None:
+        for name in names:
+            value = getattr(payload, name, None)
+            if value is not None and str(value).strip():
+                return str(value).strip()
+            if name in extra and extra[name] is not None and str(extra[name]).strip():
+                return str(extra[name]).strip()
+        return None
+
+    context: dict[str, Any] = {}
+    for key, names in (
+        ("request_id", ("request_id", "requestId", "请求号", "撤回请求号", "撤回请求ID")),
+        ("operator", ("operator", "operatorName", "操作人", "撤回人", "管理员")),
+        ("reason", ("reason", "撤回原因", "原因", "remark")),
+    ):
+        value = pick(*names)
+        if value:
+            context[key] = value
+    for key, value in extra.items():
+        if key not in ("action", "remark", "request_id", "operator", "reason") and isinstance(value, str):
+            context.setdefault(key, value)
+    return context

@@ -60,3 +60,35 @@ class KeywordLibService(BaseModuleService):
                 if cat and kw:
                     mapping.setdefault(cat, []).append(kw)
         return mapping
+
+    def find_same_word_sources(
+        self,
+        text: str,
+        *,
+        exclude_label_id: int | None = None,
+        effective_only: bool = False,
+    ) -> list[dict[str, Any]]:
+        """查出与给定文本同文的词库记录。
+
+        传 ``exclude_label_id`` 时排除该标注派生的关键词，剩余即同文的
+        「独立来源」（直接登记/导入并确认的记录）。撤回回执用同一套核对逻辑，
+        保证两个来源始终按独立记录分别落账。
+        """
+        from app.services.withdrawal import same_word_text, WithdrawalReceiptService
+
+        results: list[dict[str, Any]] = []
+        for row in store.rows(self.MODULE):
+            if not same_word_text(row.get("关键词", ""), text):
+                continue
+            if exclude_label_id is not None and WithdrawalReceiptService.is_derived_keyword(
+                row, int(exclude_label_id)
+            ):
+                continue
+            if effective_only and row.get("status") != "已确认":
+                continue
+            results.append(row)
+        return results
+
+    def get_independent_sources(self, text: str) -> list[dict[str, Any]]:
+        """返回与指定文本同文、且非标注派生的已确认独立词库来源。"""
+        return self.find_same_word_sources(text, effective_only=True)

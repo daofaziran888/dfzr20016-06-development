@@ -19,7 +19,7 @@ class HumanReviewService(BaseModuleService):
     ACTION_RULES = {"提交复核": "已确认", "提交确认": "待确认", "撤回记录": "已撤回"}
     NEGATIVE_ACTIONS = ["撤回记录"]
 
-    def run_action(self, entry_id: int, action: str) -> tuple[dict[str, Any] | None, str]:
+    def run_action(self, entry_id: int, action: str, **_context: Any) -> tuple[dict[str, Any] | None, str]:
         """重写 run_action，将本模块修改与跨模块反馈分开。"""
         with store.edit(self.MODULE):
             entry, msg = self._run_action_core(entry_id, action)

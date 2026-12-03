@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Generic, TypeVar
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 T = TypeVar("T")
 
@@ -27,5 +27,11 @@ class EntryPayload(BaseModel):
 
 
 class ActionPayload(BaseModel):
+    # 允许客户端携带撤回请求号等上下文；未知字段保留在 model_extra 中做兼容映射。
+    model_config = ConfigDict(extra="allow")
+
     action: str
     remark: str | None = None
+    request_id: str | None = None
+    operator: str | None = None
+    reason: str | None = None

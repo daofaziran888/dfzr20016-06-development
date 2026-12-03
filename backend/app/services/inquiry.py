@@ -73,6 +73,9 @@ class InquiryService(BaseModuleService):
                 "生效版本": "v1.0",
                 "备注说明": f"自动触发预测 咨询INQU-{inquiry['id']:04d}"
                 + (" | 需人工复核" if needs_review else ""),
+                # 打分当时实际采用的材料快照，供后续按样本撤回回执核对归因。
+                "采用材料": result.get("采用材料", []),
+                "参考来源": result.get("参考来源"),
                 "status": "草稿",
                 "pending": True,
                 "abnormal": needs_review,
